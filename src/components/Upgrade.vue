@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import Decimal from 'break_eternity.js';
 import { texts, type UpgradeVisualData } from '@/ui';
-import { BuyUpgrade } from '@/upgrade';
+import { buyUpgrade } from '@/upgrade';
 import { upgradeConstObj } from '@/upgrade';
 const props = defineProps<{data: UpgradeVisualData}>();
 
 function ClickBuyUpgradeButton(){
-  BuyUpgrade(props.data.kind, props.data.ord, Decimal.dOne);
+  buyUpgrade(props.data.kind, props.data.ord, Decimal.dOne);
 }
 </script>
 <template>

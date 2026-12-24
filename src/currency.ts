@@ -1,5 +1,6 @@
 import type Decimal from 'break_eternity.js';
 import { player } from '@/player';
+import { add_preserving } from './decimal';
 export const CurrencyKindObj = {
   matter: 'matter',
   deflator: 'deflator',
@@ -78,27 +79,27 @@ export function getCurrency(currency: CurrencyKind) {
 export function addCurrency(currency: CurrencyKind, v: Decimal) {
   switch (currency) {
     case CurrencyKindObj.matter:
-      player.totalMatter = player.totalMatter.add(v);
-      player.matter = player.matter.add(v);
+      if(v.sign===1) player.totalMatter = add_preserving(player.totalMatter,v);
+      player.matter = add_preserving(player.matter,v);
       break;
     case CurrencyKindObj.deflator:
-      player.deflator = player.deflator.add(v);
+      player.deflator = add_preserving(player.deflator,v);
       break;
     case CurrencyKindObj.deflationPower:
-      player.deflationPower = player.deflationPower.add(v);
+      player.deflationPower = add_preserving(player.deflationPower,v);
       break;
     case CurrencyKindObj.overflowPoint:
-      player.overflowPoint = player.overflowPoint.add(v);
+      player.overflowPoint = add_preserving(player.overflowPoint,v);
       break;
     case CurrencyKindObj.helium:
-      player.fusion.helium = player.fusion.helium.add(v);
+      player.fusion.helium = add_preserving(player.fusion.helium,v);
       break;
     case CurrencyKindObj.energy:
-      player.fusion.energy= player.fusion.energy.add(v);
+      player.fusion.energy = add_preserving(player.fusion.energy,v);
       break;
     default:
-      let leftover: never = currency;
-      throw new TypeError(`Unknown CurrencyKind: ${leftover}`);
+      currency satisfies never;
+      throw new TypeError(`Unknown CurrencyKind: ${currency}`);
       break;
   }
 }

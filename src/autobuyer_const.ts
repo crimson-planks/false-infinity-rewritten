@@ -2,7 +2,7 @@ import Decimal from "break_eternity.js";
 import type { AutobuyerKind } from "./autobuyer";
 import { ConstantCostScaling, CostScaling, ExponentialCostScaling, LinearCostScaling } from "./cost";
 import { CurrencyKindObj, type CurrencyKind } from "./currency";
-import { d0_05, d0_5, d4 } from "./constants";
+import { d0_05, d0_5, d1, d4 } from "./constants";
 export interface AutobuyerConstData {
   name: string;
 
@@ -80,7 +80,21 @@ export const autobuyerConstObj = {
         baseCost: 2,
         baseIncrease: 2
       })
-    }
+    },
+    {
+        name: 'Deflation Power Autobuyer 1',
+
+        currency: CurrencyKindObj.deflator,
+        initialCostScaling: new ConstantCostScaling(1000),
+
+        initialInterval: d1,
+        intervalCurrency: CurrencyKindObj.deflator,
+        initialIntervalCostScaling: new ExponentialCostScaling({
+          baseCost: 4,
+          baseIncrease: 4
+        })
+      },
+
   ]
 } as const satisfies {
   [key in AutobuyerKind]: AutobuyerConstData[];

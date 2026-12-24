@@ -10,6 +10,8 @@ export interface Player {
   createdTime: number;
   currentTime: number;
   notationId: NotationId;
+  /**0: start; 1: deflation; 2: overflow; */
+  level: number;
   totalMatter: Decimal;
   matter: Decimal;
   lastDeflationTime: number;
@@ -59,6 +61,7 @@ export interface Player {
       },
       {
         toggle: boolean;
+        preventAutobuyWhenZero: boolean;
       },
       {
         toggle: boolean;
@@ -95,6 +98,7 @@ export function getDefaultPlayer(): Player {
     createdTime: Date.now(),
     currentTime: Date.now(),
     notationId: NotationIdEnum.default,
+    level: 0,
     totalMatter: new Decimal(),
     matter: new Decimal(),
     lastDeflationTime: Date.now(),
@@ -135,6 +139,7 @@ export function getDefaultPlayer(): Player {
       ],
       deflationPower: [
         getDefaultAutobuyerSaveData({kind: AutobuyerKindObj.DeflationPower, ord: 0}),
+        getDefaultAutobuyerSaveData({kind: AutobuyerKindObj.DeflationPower, ord: 1}),
       ]
     },
     upgrades: {
@@ -169,7 +174,8 @@ export function getDefaultPlayer(): Player {
           toggle: false
         },
         {
-          toggle: false
+          toggle: false,
+          preventAutobuyWhenZero: false,
         },
         {
           toggle: false
@@ -197,6 +203,10 @@ export function getDefaultPlayer(): Player {
           completed: false,
         },
         oc4: {
+          unlocked: false,
+          completed: false
+        },
+        oc5: {
           unlocked: false,
           completed: false
         }

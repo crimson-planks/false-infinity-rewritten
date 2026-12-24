@@ -1,4 +1,5 @@
 import Decimal, { type DecimalSource }  from 'break_eternity.js';
+import { D_NA } from './decimal';
 /**
  * Represents a sequence of numbers. (0-index) It provides functions for a value of an index, the sum of elements, and the inverse function of the sum.
  */
@@ -26,7 +27,7 @@ export class LinearCostScaling extends CostScaling{
     this.baseCost = new Decimal(param.baseCost);
     this.baseIncrease = new Decimal(param.baseIncrease);
   }
-  toObject(){
+  serialize(){
     return {baseCost: this.baseCost, baseIncrease: this.baseIncrease}
   }
   getCurrentCost(currentAmount: DecimalSource): Decimal {
@@ -34,8 +35,8 @@ export class LinearCostScaling extends CostScaling{
   }
   /** How much does it cost when I buy buyAmount?*/
   getTotalCostAfterPurchase(currentAmount: DecimalSource, buyAmount: DecimalSource): Decimal {
-    currentAmount = new Decimal(currentAmount);
-    buyAmount = new Decimal(buyAmount);
+    currentAmount = D_NA(currentAmount);
+    buyAmount = D_NA(buyAmount);
     if(buyAmount.eq(1)) return this.getCurrentCost(currentAmount);
     return buyAmount
       .mul(
@@ -47,8 +48,8 @@ export class LinearCostScaling extends CostScaling{
   }
   /** How many can I buy with money? (floored) */
   getAvailablePurchases(currentAmount: DecimalSource, money: DecimalSource): Decimal {
-    currentAmount = new Decimal(currentAmount);
-    money = new Decimal(money);
+    currentAmount = D_NA(currentAmount);
+    money = D_NA(money);
     if(this.baseIncrease.eq(0)) return money.div(this.baseCost);
     const currentCost = this.getCurrentCost(currentAmount);
     if(this.baseIncrease.lt(0)&&currentCost.lt(0)) return new Decimal(Decimal.dInf);
@@ -71,6 +72,9 @@ export class ExponentialCostScaling extends CostScaling{
     this.baseCost = new Decimal(param.baseCost);
     this.baseIncrease = new Decimal(param.baseIncrease);
   }
+  serialize() {
+    return {baseCost: this.baseCost, baseIncrease: this.baseIncrease};
+  }
   getCurrentCost(currentAmount: DecimalSource){
     return this.baseCost.mul(this.baseIncrease.pow(currentAmount));
   }
@@ -80,7 +84,8 @@ export class ExponentialCostScaling extends CostScaling{
       .div(this.baseIncrease.sub(1));
   }
   getAvailablePurchases(currentAmount: DecimalSource, money: DecimalSource): Decimal {
-    money = new Decimal(money);
+    money = D_NA(money);
+    if(money.sign!==1) return new Decimal(Decimal.dZero);
     return money.mul(this.baseIncrease.sub(1)).div(this.getCurrentCost(currentAmount)).add(1).log(this.baseIncrease).floor();
   }
 }
@@ -98,6 +103,7 @@ export class ConstantCostScaling extends CostScaling{
     return this.baseCost.mul(buyAmount);
   }
   getAvailablePurchases(currentAmount: DecimalSource, money: DecimalSource): Decimal {
+    if(this.baseCost.lte(0)) return new Decimal(Decimal.dInf);
     return Decimal.div(money, this.baseCost);
   }
 }
@@ -114,15 +120,15 @@ export class SumFunctionCostScaling extends CostScaling{
     this.inverseSumFunction = inverseSumFunction ?? Decimal.increasingInverse(this.sumFunction);
   }
   getCurrentCost(currentAmount: DecimalSource): Decimal {
-    currentAmount = new Decimal(currentAmount);
+    currentAmount = D_NA(currentAmount);
     return this.sumFunction(currentAmount.add(1)).sub(this.sumFunction(currentAmount));
   }
   getTotalCostAfterPurchase(currentAmount: DecimalSource, buyAmount: DecimalSource): Decimal {
-    currentAmount = new Decimal(currentAmount);
+    currentAmount = D_NA(currentAmount);
     return this.sumFunction(currentAmount.add(buyAmount)).sub(this.sumFunction(currentAmount));
   }
   getAvailablePurchases(currentAmount: DecimalSource, money: DecimalSource): Decimal {
-    currentAmount = new Decimal(currentAmount);
+    currentAmount = D_NA(currentAmount);
     const c = this.sumFunction(currentAmount);
     return this.inverseSumFunction(c.add(money)).sub(currentAmount).floor();
   }

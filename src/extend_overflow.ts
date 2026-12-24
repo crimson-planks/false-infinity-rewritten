@@ -2,6 +2,7 @@ import Decimal from "break_eternity.js";
 import { ExponentialCostScaling } from "./cost";
 import { getCurrency, setCurrency } from "./currency";
 import { player } from "./player";
+import { challengeConstObj } from "./challenge";
 
 const extendOverflowCostScaling = {
   matter: new ExponentialCostScaling({
@@ -24,7 +25,7 @@ const extendOverflowCostScaling = {
 
 export type extendOverflowCurrency = keyof typeof extendOverflowCostScaling;
 
-export function IsExtendOverflowUnlocked(){
+export function isExtendOverflowUnlocked(){
   return player.overflowAutobuyer.bought>=5
 }
 
@@ -38,9 +39,14 @@ export function buyExtendOverflow(currency: extendOverflowCurrency){
 export function getExtendOverflowCost(currency: extendOverflowCurrency){
   return extendOverflowCostScaling[currency].getCurrentCost(player.extendOverflow[currency]);
 }
+export function getCurrentOverflowExtension(){
+  if(player.currentOverflowChallenge!=undefined) return challengeConstObj[player.currentOverflowChallenge].appliedExtensionLevel;
+  return player.extendOverflow.currentLevel;
+}
 export function getTotalOverflowExtension(){
   return player.extendOverflow.matter.add(player.extendOverflow.deflationPower).add(player.extendOverflow.overflowPoint).add(player.extendOverflow.helium);
 }
 export function getOverflowPointMultiplierByExtension(){
-  return player.extendOverflow.currentLevel.add(1).mul(player.extendOverflow.currentLevel.div(32).pow10());
+  const currentOverflowExtensionLevel = getCurrentOverflowExtension();
+  return currentOverflowExtensionLevel.add(1).mul(currentOverflowExtensionLevel.div(32).pow10());
 }

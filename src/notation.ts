@@ -108,7 +108,7 @@ export function inequality_core(
  * @param n a positive integer
  * @param base a positive integer
  */
-export function Integer_BaseConvertToDigitArray(n: number, base: number): number[] {
+export function integer_BaseConvertToDigitArray(n: number, base: number): number[] {
   const rsltArray: number[] = [];
   let currN = n;
   let remainder: number = 0;
@@ -121,7 +121,7 @@ export function Integer_BaseConvertToDigitArray(n: number, base: number): number
   }
   return rsltArray.reverse();
 }
-export function NonInteger_BaseConvertToDigitArray(
+export function nonInteger_BaseConvertToDigitArray(
   n: number,
   base: number,
   numDigits: number
@@ -149,7 +149,7 @@ export function NonInteger_BaseConvertToDigitArray(
 /**
  * @deprecated Use {@link InequalityNotation} instead
  */
-function FormatInequality(
+function formatInequality(
   value: Decimal,
   base: number,
   rounding: Decimal = Decimal.pow(base, 4),
@@ -189,10 +189,10 @@ function FormatInequality(
     const roundedMag = mag.mul(manRounding).round().div(manRounding);
     const magIntPart = roundedMag.floor();
     const magResPart = roundedMag.sub(magIntPart);
-    const magIntDigitArray = Integer_BaseConvertToDigitArray(magIntPart.toNumber(), base).map(
+    const magIntDigitArray = integer_BaseConvertToDigitArray(magIntPart.toNumber(), base).map(
       (v) => v * magSign
     );
-    const magResDigitArray = NonInteger_BaseConvertToDigitArray(magResPart.toNumber(), base, 4).map(
+    const magResDigitArray = nonInteger_BaseConvertToDigitArray(magResPart.toNumber(), base, 4).map(
       (v) => v * magSign
     );
     if (layer >= Math.pow(base, 16)) {
@@ -200,10 +200,10 @@ function FormatInequality(
       const roundedLogLayer = Math.round(logLayer * superExpRounding) / superExpRounding;
       const logLayerIntPart = Math.floor(roundedLogLayer);
       const logLayerResPart = roundedLogLayer - logLayerIntPart;
-      const logLayerIntDigitArray = Integer_BaseConvertToDigitArray(logLayerIntPart, base).map(
+      const logLayerIntDigitArray = integer_BaseConvertToDigitArray(logLayerIntPart, base).map(
         (v) => v * layerSign
       );
-      const logLayerResDigitArray = NonInteger_BaseConvertToDigitArray(
+      const logLayerResDigitArray = nonInteger_BaseConvertToDigitArray(
         logLayerResPart,
         base,
         4
@@ -220,7 +220,7 @@ function FormatInequality(
         negativeClosingBracket
       );
     }
-    const layerDigitArray: number[] = Integer_BaseConvertToDigitArray(layer, base).map(
+    const layerDigitArray: number[] = integer_BaseConvertToDigitArray(layer, base).map(
       (v) => v * layerSign
     );
     return inequality_core(
@@ -231,10 +231,10 @@ function FormatInequality(
     const roundedAbsValue = value.abs().mul(rounding).round().div(rounding);
     const intPart = roundedAbsValue.floor();
     const remPart = roundedAbsValue.sub(intPart);
-    const intDigitArray: number[] = Integer_BaseConvertToDigitArray(intPart.toNumber(), base).map(
+    const intDigitArray: number[] = integer_BaseConvertToDigitArray(intPart.toNumber(), base).map(
       (v) => v * magSign
     );
-    const remDigitArray: number[] = NonInteger_BaseConvertToDigitArray(
+    const remDigitArray: number[] = nonInteger_BaseConvertToDigitArray(
       remPart.toNumber(),
       base,
       4
@@ -342,11 +342,11 @@ export class InequalityNotation extends Notation {
       const roundedMag = mag.mul(this.manRounding).round().div(this.manRounding);
       const magIntPart = roundedMag.floor();
       const magResPart = roundedMag.sub(magIntPart);
-      const magIntDigitArray = Integer_BaseConvertToDigitArray(
+      const magIntDigitArray = integer_BaseConvertToDigitArray(
         magIntPart.toNumber(),
         this._base
       ).map((v) => v * magSign);
-      const magResDigitArray = NonInteger_BaseConvertToDigitArray(
+      const magResDigitArray = nonInteger_BaseConvertToDigitArray(
         magResPart.toNumber(),
         this._base,
         this.decimalPlaces
@@ -357,11 +357,11 @@ export class InequalityNotation extends Notation {
           Math.round(logLayer * this.superExpRounding) / this.superExpRounding;
         const logLayerIntPart = Math.floor(roundedLogLayer);
         const logLayerResPart = roundedLogLayer - logLayerIntPart;
-        const logLayerIntDigitArray = Integer_BaseConvertToDigitArray(
+        const logLayerIntDigitArray = integer_BaseConvertToDigitArray(
           logLayerIntPart,
           this._base
         ).map((v) => v * layerSign);
-        const logLayerResDigitArray = NonInteger_BaseConvertToDigitArray(
+        const logLayerResDigitArray = nonInteger_BaseConvertToDigitArray(
           logLayerResPart,
           this._base,
           this.decimalPlaces
@@ -378,7 +378,7 @@ export class InequalityNotation extends Notation {
           this.inBetweenChars[1][1]
         );
       }
-      const layerDigitArray: number[] = Integer_BaseConvertToDigitArray(layer, this._base).map(
+      const layerDigitArray: number[] = integer_BaseConvertToDigitArray(layer, this._base).map(
         (v) => v * layerSign
       );
       return inequality_core(
@@ -396,11 +396,11 @@ export class InequalityNotation extends Notation {
       const roundedAbsValue = value.abs().mul(this.rounding).round().div(this.rounding);
       const intPart = roundedAbsValue.floor();
       const remPart = roundedAbsValue.sub(intPart);
-      const intDigitArray: number[] = Integer_BaseConvertToDigitArray(
+      const intDigitArray: number[] = integer_BaseConvertToDigitArray(
         intPart.toNumber(),
         this._base
       ).map((v) => v * magSign);
-      const remDigitArray: number[] = NonInteger_BaseConvertToDigitArray(
+      const remDigitArray: number[] = nonInteger_BaseConvertToDigitArray(
         remPart.toNumber(),
         this._base,
         this.decimalPlaces
@@ -433,13 +433,13 @@ export class InequalityNotation extends Notation {
   }
 }
 
-export const FormatLex = (function(){
+export const formatLex = (function(){
   const mufano_pStartLog = 299.99997828473306; //Math.log10(9.9995e299)+128*Number.EPSILON
   const mufano_pStartValue = Decimal.fromComponents(1, 1, mufano_pStartLog);
   const bc = (v: number) =>
       BaseConvert(v, 10, 3, -4, 0, -1, -1, undefined, undefined, undefined, '_');
 
-  return function FormatLex(value: DecimalSource): string {
+  return function formatLex(value: DecimalSource): string {
     const valueD = new Decimal(value);
     const valueN = valueD.toNumber();
     if(valueD.isNan()) throw RangeError("Attempt to format NaN"); //since NaN is uncomparable, it is invalid
@@ -496,14 +496,14 @@ export const FormatLex = (function(){
       if (valueD.lt(Decimal.fromComponents(1, 1e5, mufano_pStartLog))) {
         //TODO: apply the correct rounding (pStartValue < mag < 10^pStartValue)
 
-        return `p${FormatLex(hyperExp)}_${FormatLex(mag)}`;
+        return `p${formatLex(hyperExp)}_${formatLex(mag)}`;
       } else if (valueD.lt(Decimal.fromComponents(1, 1e12, mufano_pStartLog))) {
         const layerExp =  Math.floor(Math.log10(hyperExp))
         //here, the layer count must be displayed in full precision, down to the ones digit.
-        return `pe${layerExp.toFixed(0).padStart(3, '0')}_${hyperExp.toFixed(0)}_${FormatLex(mag)}`;
+        return `pe${layerExp.toFixed(0).padStart(3, '0')}_${hyperExp.toFixed(0)}_${formatLex(mag)}`;
       } else
         //from here, the mag must not be shown, such that the layer can be abbreviated.
-        return `p${FormatLex(hyperExp)}`;
+        return `p${formatLex(hyperExp)}`;
     }
   }
 })();
@@ -531,7 +531,7 @@ export const notations = {
   mixedScientific: Presets.MixedScientific.setNotationGlobals(...defaultNotationGlobals),
   SI: Presets.SI.setNotationGlobals(...defaultNotationGlobals),
   mixedSI: Presets.MixedSI.setNotationGlobals(...defaultNotationGlobals),
-  lexicographic: new CustomNotation(FormatLex, false, false).setNotationGlobals(...defaultNotationGlobals).setName('Lexicographic'),
+  lexicographic: new CustomNotation(formatLex, false, false).setNotationGlobals(...defaultNotationGlobals).setName('Lexicographic'),
   inequality: new InequalityNotation(
     3,
     4,
@@ -589,6 +589,10 @@ export const HTMLnotations = {
 export function formatValue(inputValue: DecimalSource, notation: NotationId) {
   inputValue = new Decimal(inputValue);
   try {
+    if(format_isInfinite(inputValue)){
+      if(inputValue.sign===1) return notations[notation].infinityString;
+      return notations[notation].negativeInfinityString ?? ("-"+notations[notation].infinityString);
+    }
     return notations[notation].format(inputValue);
   } catch (error) {
     throw new TypeError(`Unknown notation name: ${notation}`);

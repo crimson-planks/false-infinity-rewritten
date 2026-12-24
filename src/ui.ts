@@ -7,7 +7,7 @@ import {
   AutobuyerKindArr,
   AutobuyerKindObj,
   buyOverflowAutobuyer,
-  ClickMaxMatterAutobuyerInterval,
+  clickMaxMatterAutobuyerInterval,
   getAutobuyerCostScaling,
   getAutobuyerInterval,
   getDeflationPowerAutobuyerIntervalDivideByDeflation,
@@ -27,13 +27,14 @@ import {
   getTranslatedDeflationPowerExponent,
   getTranslatedDeflationPowerMultiplier
 } from './deflation_power';
-import { allocateStar, convertMatter, get_matterDecay_dueTo_fusion, getEnergyEffect, getEnergyGainWhenFusing, getHeliumPerSecond, pourMatter, ToggleFusion } from './fusion';
+import { allocateStar, get_matterDecay_dueTo_fusion, getEnergyEffect, getEnergyGainWhenFusing, getHeliumPerSecond, pourMatter, toggleFusion } from './fusion';
 import { getEstimatedOverflowTime, getMatterPerSecond, getPlayTime } from './game';
 import { player } from './player';
 import {
-  BuyStar,
+  buyStar,
   canDeflate,
   canMoleReset,
+  deflationReset,
   getDeflationCostScaling,
   getDeflatorGainOnDeflation,
   getMoleCost,
@@ -54,8 +55,9 @@ import {
   UpgradeKindObj,
   type UpgradeKind
 } from './upgrade';
-import { buyExtendOverflow, getExtendOverflowCost, getOverflowPointMultiplierByExtension, getTotalOverflowExtension, IsExtendOverflowUnlocked, type extendOverflowCurrency } from './extend_overflow';
-import { challengeArr, challengeConstObj, enterOverflowChallenge, exitOverflowChallenge, isInChallenge, type ChallengeType, type OverflowChallenge } from './challenge';
+import { buyExtendOverflow, getCurrentOverflowExtension, getExtendOverflowCost, getOverflowPointMultiplierByExtension, getTotalOverflowExtension, isExtendOverflowUnlocked, type extendOverflowCurrency } from './extend_overflow';
+import { challengeArr, challengeConstObj, enterOverflowChallenge, exitOverflowChallenge, getNextOverflowChallenge, isInChallenge, type ChallengeType, type OverflowChallenge } from './challenge';
+
 export interface AutobuyerVisualData {
   loc: AutobuyerLocation;
   visible: boolean;
@@ -260,6 +262,10 @@ export const texts = {
         oc4: {
           modifier: 'Deflation and Mole Reset costs are swapped.',
           reward: 'Unlock the mole reset autobuyer.'
+        },
+        oc5: {
+          modifier: 'The matter autoclicker generates deflation power, and the deflation power autoclicker generates matter. Exponent for translated deflation power is set to 0.25 and is unaffected by anything. Negative costs don\'t increase currency.',
+          reward: 'Reduce the cost for buying deflation power autoclickers to 0 deflators. Unlock the 1st deflation power autobuyer. Deflation power also divides the interval cost of the deflation power autoclicker with reduced effect.'
         }
       }
     }
@@ -474,6 +480,7 @@ export const ui = ref({
   canMoleReset: false,
 
   isInChallenge: false,
+  nextOverflowChallengeUnlockExtensionLevel: '',
   currentChallenge: {
     overflow: undefined as OverflowChallenge | undefined,
   },
@@ -501,6 +508,11 @@ export const ui = ref({
         goal: '',
         visible: false,
         completed: false,
+      },
+      oc5: {
+        goal: '',
+        visible: false,
+        completed: false,
       }
     }
   },
@@ -518,20 +530,20 @@ export const input: Ref<{
   MPressed: boolean;
   fusionUnlockPourMatter: string;
   starAllocateAmount: string;
-  OverflowExtensionLevel: number;
+  overflowExtensionLevel: number;
   autobuyerOption: {
     matterAutobuyer: [{ selectedOrd: number }];
   };
   overflowAutobuyerOption: [
     {
       interval: string;
-    }
+    },{},{preventAutobuyWhenZero: boolean;},{},{},{}
   ]
 }> = ref({
   maxAutobuyerIntervalHeld: false,
   MPressed: false,
   fusionUnlockPourMatter: '',
-  OverflowExtensionLevel: 0,
+  overflowExtensionLevel: 0,
   starAllocateAmount: '',
   autobuyerOption: {
     matterAutobuyer: [{ selectedOrd: 0 }]
@@ -539,7 +551,7 @@ export const input: Ref<{
   overflowAutobuyerOption: [
     {
       interval: '0.05'
-    }
+    },{},{preventAutobuyWhenZero: false},{},{},{}
   ]
 });
 /**Get the max attribute of range input element 'overflow-extension-range' */
@@ -576,12 +588,12 @@ export function sanitizeStringDecimal(s: string) {
   else return d;
 }
 const updateCurrentOverflowExtensionLevel = () => {
-  player.extendOverflow.currentLevel = getOverflowExtensionRange_scale().mul(input.value.OverflowExtensionLevel);
+  if(player.currentOverflowChallenge==undefined) player.extendOverflow.currentLevel = getOverflowExtensionRange_scale().mul(input.value.overflowExtensionLevel);
 }
 //TODO: since <input type="range"> does not work on input >= Number.MAX_VALUE, if max extension level exceeds that, set max to Number.MAX_VALUE and adjust input value accordingly.
 //TODO 2: also update when the return value of getTotalOverflowExtension changes.
 watch(
-  () => input.value.OverflowExtensionLevel,
+  () => input.value.overflowExtensionLevel,
   () => {
     updateCurrentOverflowExtensionLevel();
   }
@@ -592,6 +604,11 @@ watch(
   () => {
    player.overflowAutobuyer.option[0].interval = Math.max(sanitizeStringNumber(input.value.overflowAutobuyerOption[0].interval),0.05)
   }
+)
+
+watch(
+  () => input.value.overflowAutobuyerOption[2].preventAutobuyWhenZero,
+  ()=>{player.overflowAutobuyer.option[2].preventAutobuyWhenZero=input.value.overflowAutobuyerOption[2].preventAutobuyWhenZero}
 )
 
 export function getBuyableClassBinding(canBuy: boolean) {
@@ -609,7 +626,9 @@ export function FormatTime(timeSeconds: DecimalSource){
   if(timeSeconds.lt(86400)) return `${timeHours.toString()} hours, ${timeMinutesRemainder.toString()} minutes, and ${timeSecondsRemainder.toFixed(2)} seconds`;
   const timeDays = timeSeconds.div(86400).trunc();
   const timeHoursRemainder = timeHours.sub(timeDays.mul(24));
-  return `${timeDays.toString()} days, ${timeHoursRemainder.toString()} hours, ${timeMinutesRemainder.toString()} minutes, and ${timeSecondsRemainder.toFixed(1)} seconds`
+  if(timeSeconds.lt(31556952)) return `${timeDays.toString()} days, ${timeHoursRemainder.toString()} hours, ${timeMinutesRemainder.toString()} minutes, and ${timeSecondsRemainder.toFixed(1)} seconds`
+  const timeYears = timeSeconds.div(31556952);
+  return `${formatValue(timeYears,player.notationId)} years`
 }
 export function updateScreenInit() {
   for (const uk of UpgradeKindArr) {
@@ -709,7 +728,7 @@ export function updateScreen() {
   ui.value.overflowLimit = formatValue(getOverflowLimit(), player.notationId);
   ui.value.overflowPointMultiplierByExtension = formatValue(getOverflowPointMultiplierByExtension(), player.notationId);
   ui.value.extendOverflowTotalAmount = formatValue(getTotalOverflowExtension(),player.notationId);
-  ui.value.extendOverflowLevel = formatValue(player.extendOverflow.currentLevel, player.notationId);
+  ui.value.extendOverflowLevel = formatValue(getCurrentOverflowExtension(), player.notationId);
   ui.value.extendOverflow.matter.cost = formatValue(getExtendOverflowCost('matter'), player.notationId);
   ui.value.extendOverflow.matter.canBuy = getExtendOverflowCost('matter').lte(player.matter);
   ui.value.extendOverflow.deflationPower.cost = formatValue(getExtendOverflowCost('deflationPower'), player.notationId);
@@ -725,6 +744,8 @@ export function updateScreen() {
   ui.value.canMoleReset = canMoleReset()
 
   ui.value.isInChallenge = isInChallenge();
+  const nextOc = getNextOverflowChallenge();
+  ui.value.nextOverflowChallengeUnlockExtensionLevel = nextOc==undefined?"undefined":formatValue(challengeConstObj[nextOc].appliedExtensionLevel,player.notationId);
   ui.value.currentChallenge.overflow = player.currentOverflowChallenge;
 
   for(let i = 0; i < challengeArr.length; i++){
@@ -734,13 +755,13 @@ export function updateScreen() {
 
   ui.value.challengeStuff.inflationPower = formatValue(player.challengeStuff.inflationPower, player.notationId);
 
-  ui.value.tabs.overflow.visible = gameCache.hasOverflowed.cachedValue;
-  ui.value.tabs.challenge.visible = IsExtendOverflowUnlocked();
+  ui.value.tabs.overflow.visible = player.level>=2;gameCache.hasOverflowed.cachedValue;
+  ui.value.tabs.challenge.visible = isExtendOverflowUnlocked();
   ui.value.subtabs.autobuyer.matter.visible = true;
-  ui.value.subtabs.autobuyer.deflation.visible = gameCache.hasDeflated.cachedValue;
-  ui.value.subtabs.autobuyer.overflow.visible = gameCache.hasOverflowed.cachedValue;
+  ui.value.subtabs.autobuyer.deflation.visible = player.level>=1; gameCache.hasDeflated.cachedValue;
+  ui.value.subtabs.autobuyer.overflow.visible = player.level>=2; gameCache.hasOverflowed.cachedValue;
 
-  ui.value.subtabs.overflow.extend.visible = IsExtendOverflowUnlocked();
+  ui.value.subtabs.overflow.extend.visible = isExtendOverflowUnlocked();
 
   ui.value.statistics.timeOnDeflation = FormatTime((player.currentTime - player.lastDeflationTime)/1000);
   ui.value.statistics.overflow.timeOn = FormatTime((player.currentTime - player.lastOverflowTime)/1000);
@@ -801,7 +822,7 @@ export function updateScreen() {
   }
 
   ui.value.overflowAutobuyer.bought = player.overflowAutobuyer.bought;
-  ui.value.overflowAutobuyer.cost = `${overflowAutobuyerCostScaling.getCurrentCost(player.overflowAutobuyer.bought)} OP`
+  ui.value.overflowAutobuyer.cost = `${formatValue(overflowAutobuyerCostScaling.getCurrentCost(player.overflowAutobuyer.bought),player.notationId)} ${CurrencyName.overflowPoint}`
 
   for(let i=0;i<6;i++){
     if(i<=4){
@@ -856,75 +877,92 @@ export function updateScreen() {
   //window.performance.measure("updateScreen measure",{start:'updateScreen start',end:'updateScreen end'});
 
 }
-export function ClickFusionPourMatterButton() {
-  if (player.isOverflowing) return;
+export function clickFusionPourMatterButton() {
   pourMatter(sanitizedInput.fusionUnlockPourMatter.value);
 }
 export const inputFunctions = {
-  ClickMatterButton() {
+  clickMatterButton() {
     addCurrency(CurrencyKindObj.matter, Decimal.dOne);
   },
-  ClickMaxMatterAutobuyerInterval,
-  ClickDeflationPowerButton() {
+  clickMaxMatterAutobuyerInterval,
+  clickDeflationButton() {
+    deflationReset();
+  },
+  clickDeflationPowerButton() {
+    if (!gameCache.hasDeflated.cachedValue) return;
     addCurrency(CurrencyKindObj.deflationPower, Decimal.dOne);
   },
-  ClickDeflationSacrificeButton() {
+  clickDeflationSacrificeButton() {
     deflationSacrifice();
   },
-  ClickOverflowButton() {
+  clickOverflowButton() {
     overflowReset();
   },
-  BuyStar() {
-    BuyStar();
+  buyStar() {
+    buyStar();
   },
-  AllocateStar(d: Decimal) {
+  allocateStar(d: Decimal) {
     allocateStar(d);
   },
-  ClickToggleFusionButton() {
-    ToggleFusion();
+  clickToggleFusionButton() {
+    toggleFusion();
   },
-  ClickConvertMatterButton() {
-    convertMatter(Decimal.dOne);
-  },
-  ToggleOverflowAutobuyer(n: number) {
+  toggleOverflowAutobuyer(n: number) {
     player.overflowAutobuyer.option[n].toggle=!player.overflowAutobuyer.option[n].toggle;
   },
-  BuyExtendOverflow(currency: extendOverflowCurrency) {
+  buyExtendOverflow(currency: extendOverflowCurrency) {
     buyExtendOverflow(currency);
     updateCurrentOverflowExtensionLevel();
   },
-  ClickEnterChallenge(oc: OverflowChallenge){
+  clickEnterChallenge(oc: OverflowChallenge){
     enterOverflowChallenge(oc);
   },
-  ClickExitOverflowChallenge(){
+  clickExitOverflowChallenge(){
     exitOverflowChallenge();
   },
-  ClickBuyOverflowAutobuyerButton(){
+  clickBuyOverflowAutobuyerButton(){
     buyOverflowAutobuyer();
   },
-  ClickMoleResetButton(){
+  clickMoleResetButton(){
     moleReset();
   },
-  ChangeTab(tab: TabName) {
+  changeTab(tab: TabName) {
     ui.value.notationSelectWindowVisible = false;
     ui.value.creditsVisible = false;
     ui.value.currentTab = tab;
   },
-  ChangeSubtab(subtab: SubtabName) {
+  changeSubtab(subtab: SubtabName) {
     ui.value.subtabs[ui.value.currentTab].currentSubtab = subtab;
   },
-  ToggleNotationSelectWindow() {
+  toggleNotationSelectDialog() {
     ui.value.notationSelectWindowVisible = !ui.value.notationSelectWindowVisible;
   },
-  ChangeNotation(notation: NotationId) {
+  changeNotation(notation: NotationId) {
     player.notationId = notation;
     ui.value.notationId = notation;
   }
 };
-
+export function handleKeydown(event: KeyboardEvent) {
+  if (event.code === 'KeyM') {
+    inputFunctions.clickMaxMatterAutobuyerInterval();
+  }
+  if (event.code === 'KeyD') {
+    inputFunctions.clickDeflationButton();
+  }
+  if (event.code === 'KeyO') {
+    inputFunctions.clickOverflowButton();
+  }
+  if (event.code === 'KeyS') {
+    inputFunctions.clickDeflationSacrificeButton();
+  }
+}
+export function addKeybinds() {
+  addEventListener('keydown', handleKeydown);
+}
 export function initInput() {
-  input.value.OverflowExtensionLevel = player.extendOverflow.currentLevel.div(getOverflowExtensionRange_scale()).floor().toNumber();
+  input.value.overflowExtensionLevel = player.extendOverflow.currentLevel.div(getOverflowExtensionRange_scale()).floor().toNumber();
   input.value.overflowAutobuyerOption[0].interval = player.overflowAutobuyer.option[0].interval.toString();
+  input.value.overflowAutobuyerOption[2].preventAutobuyWhenZero = player.overflowAutobuyer.option[2].preventAutobuyWhenZero;
 }
 
 export function displayError(error: string) {

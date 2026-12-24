@@ -224,40 +224,8 @@ export function getDefaultUpgradeSaveData(loc: UpgradeLocation): UpgradeSaveData
     amount: new Decimal(Decimal.dZero)
   }
 }
-/*
-export const upgradeEffectValueFuncArray = {
-  overflow: [
-    function () {
-      return player.upgrades.overflow[0].amount.mul(0.125);
-    },
-    function () {
-      return player.upgrades.overflow[1].amount.pow_base(2);
-    },
-    function () {
-      return player.upgrades.overflow[2].amount.mul(0.125);
-    },
-    function () {
-      return getTranslatedDeflationPower().max(1).sqrt();
-    },
-    function () {
-      return player.upgrades.overflow[4].amount;
-    },
-    function () {
-      if (player.fastestOverflowTime == undefined) return Decimal.dZero;
-      return new Decimal(1000).div(new Decimal(player.fastestOverflowTime / 2000).max(1));
-    },
-    function () {
-      return player.deflation.add(1);
-    },
-    function () {
-      if (player.upgrades.overflow[7].amount.eq(0)) return Decimal.dZero;
-      return player.upgrades.overflow[7].amount.pow10();
-    }
-  ]
-} as const;
- */
 
-export function BuyUpgrade(kind: UpgradeKind, ord: number, buyAmount: Decimal) {
+export function buyUpgrade(kind: UpgradeKind, ord: number, buyAmount: Decimal) {
   if (player.upgrades[kind][ord].amount.add(buyAmount).gt(upgradeConstObj[kind][ord].maxAmount)) return;
   const currency = upgradeCurrency[kind][ord];
   const cost = getUpgradeCostScaling(kind, ord).getTotalCostAfterPurchase(

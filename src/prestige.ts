@@ -3,7 +3,7 @@ import { ExponentialCostScaling, LinearCostScaling } from "./cost";
 import Decimal from 'break_eternity.js';
 import { getDefaultPlayer, player } from "./player";
 import { addCurrency, CurrencyKindObj, getCurrency, setCurrency } from "./currency";
-import { getOverflowPointMultiplierByExtension } from "./extend_overflow";
+import { getCurrentOverflowExtension, getOverflowPointMultiplierByExtension } from "./extend_overflow";
 import { getEnergyGainWhenFusing } from "./fusion";
 import { challengeConstObj, resetChallengeStuff, type OverflowChallenge } from "./challenge";
 import { getDefaultAutobuyerSaveData } from "./autobuyer";
@@ -14,7 +14,7 @@ export function getOverflowLimit(){
   if(player.currentOverflowChallenge!=undefined){
     return challengeConstObj[player.currentOverflowChallenge].goal;
   }
-  return new Decimal(2).pow(player.extendOverflow.currentLevel.add(31)).sub(1);
+  return new Decimal(2).pow(getCurrentOverflowExtension().add(31)).sub(1);
 }
 export function resetMatterAutobuyers(){
   player.autobuyers.matter = getDefaultPlayer().autobuyers.matter;
@@ -58,7 +58,7 @@ export function getStarCost(){
 export function getMatterAutobuyerCostScalingReductionByDeflation(){
   return player.deflation.min(4);
 }
-export function BuyStar(){
+export function buyStar(){
   if(player.isOverflowing) return;
   if(!starCostScaling.canBuy(player.fusion.star, Decimal.dOne, getCurrency('matter'))) return;
   setCurrency('matter', getCurrency('matter').sub(getStarCost()));
@@ -92,6 +92,7 @@ export function deflationUpdateStatistics(){
   player.lastDeflationTime = player.currentTime;
 }
 function deflationGiveRewards(bulk = Decimal.dOne){
+  if(player.level<1) player.level=1;
   deflationUpdateStatistics();
 
   player.deflator = player.deflator.add(getDeflatorGainOnDeflation(bulk));
@@ -144,7 +145,7 @@ export function getOverflowPointGain(){
   let finalGain = Decimal.dOne;
   if(player.upgrades.overflow[5].amount.gt(0)) finalGain = finalGain.add(gameCache.upgradeEffectValue.overflow[5].cachedValue.floor())
   if(player.upgrades.overflow[6].amount.gt(0)) finalGain = finalGain.mul(gameCache.upgradeEffectValue.overflow[6].cachedValue);
-  if(player.extendOverflow.currentLevel.gt(0)){ finalGain = finalGain.mul(getOverflowPointMultiplierByExtension())}
+  if(getCurrentOverflowExtension().gt(0)){ finalGain = finalGain.mul(getOverflowPointMultiplierByExtension())}
   finalGain = finalGain.floor();
   return finalGain;
 }
@@ -162,10 +163,12 @@ export function overflowReset(forced = false, enteringOverflowChallenge: Overflo
 
 }
 export function overflowUpdateStatistics(){
+  if(player.level<2) player.level=2;
   let overflowDTime = player.currentTime-player.lastOverflowTime;
   if(player.fastestOverflowTime === undefined || overflowDTime<player.fastestOverflowTime){
     player.fastestOverflowTime = overflowDTime;
   }
+  player.lastOverflowTime = player.currentTime;
 }
 export function overflowGiveRewards(){
   overflowUpdateStatistics();
@@ -180,10 +183,8 @@ export function overflowGiveRewards(){
     addCurrency(CurrencyKindObj.energy,getEnergyGainWhenFusing());
   }
 }
-export function overflowResetValues(){
-
+export function resetTier1(){
   player.lastDeflationTime = player.currentTime;
-  player.lastOverflowTime = player.currentTime;
   resetTier0();
 
   player.currentOverflowChallenge = undefined;
@@ -193,4 +194,7 @@ export function overflowResetValues(){
   player.mole = Decimal.dZero;
   player.previousSacrificeDeflationPower = Decimal.dZero;
   player.autobuyers.deflationPower = getDefaultPlayer().autobuyers.deflationPower;
+}
+export function overflowResetValues(){
+  resetTier1();
 }

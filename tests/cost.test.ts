@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { LinearCostScaling } from '../src/cost'
+import { ExponentialCostScaling, LinearCostScaling } from '../src/cost'
+import Decimal from 'break_eternity.js';
 test('LinearCostScaling', () => {
   const cs1 = new LinearCostScaling({baseCost: 1, baseIncrease: 1});
   expect(cs1.getCurrentCost(0)).D_toBeEqualTolerance(1);
@@ -24,4 +25,18 @@ test('LinearCostScaling', () => {
   expect(cs1.getTotalCostAfterPurchase(0,1)).D_toBeEqualTolerance(1);
   expect(cs1.getTotalCostAfterPurchase(1,1)).D_toBeEqualTolerance(2);
   expect(cs1.getTotalCostAfterPurchase(2,1)).D_toBeEqualTolerance(3);
+});
+test('LinearCostScaling negative',()=>{
+  const cs1 = new LinearCostScaling({baseCost: 1, baseIncrease: 1});
+  expect(cs1.getAvailablePurchases(0,-1)).D_toBeEqualTolerance(0);
+});
+test('ExponentialCostScaling', () => {
+  const es1 = new ExponentialCostScaling({baseCost: 1, baseIncrease: 10});
+  expect(es1.getAvailablePurchases(0,0)).D_toBeEqualTolerance(0);
+  expect(es1.getAvailablePurchases(0,1)).D_toBeEqualTolerance(1);
+  expect(es1.getAvailablePurchases(0,10)).D_toBeEqualTolerance(1);
+
+  expect(es1.getAvailablePurchases(0,-1)).D_toBeEqualTolerance(0);
+  expect(es1.getAvailablePurchases(0,-1e10)).D_toBeEqualTolerance(0);
+  expect(es1.getAvailablePurchases(0,"-eee1e10")).D_toBeEqualTolerance(0);
 });

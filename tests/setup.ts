@@ -1,7 +1,7 @@
 import { expect } from 'vitest'
 import Decimal from 'break_eternity.js';
 import { isDecimalSource } from '../src/decimal'
-function Decimal_ExpectDecimalSource(received: unknown, expected: unknown){
+function decimal_ExpectDecimalSource(received: unknown, expected: unknown){
   if(!isDecimalSource(received)) {
     return {
       message: () => `expected received(${received}) to be DecimalSource`,
@@ -18,7 +18,7 @@ function Decimal_ExpectDecimalSource(received: unknown, expected: unknown){
 }
 expect.extend({
   D_toBeEqualTolerance: (received, expected) => {
-    const r = Decimal_ExpectDecimalSource(received, expected);
+    const r = decimal_ExpectDecimalSource(received, expected);
     if(r!=undefined) return r;
     if(!Decimal.eq_tolerance(received, expected, 1e-9)){
       return {

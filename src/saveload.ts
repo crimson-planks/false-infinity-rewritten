@@ -4,7 +4,7 @@ import { getDefaultPlayer, player, setPlayer, type Player } from './player';
 import { displayError } from './ui';
 const LEGACY_DECIMAL_CONVERSION = false;
 
-export type stringifiableObject =
+export type serializableObject =
   | string
   | number
   | boolean
@@ -19,12 +19,12 @@ export type stringifiableObject =
       mag?: number;
       layer?: number;
     }
-  | stringifiableObject[]
+  | serializableObject[]
   | {
-      [key: string]: stringifiableObject;
+      [key: string]: serializableObject;
     };
 //class-transformer doesn't work since break_eternity.js targets es5 (classes were added in es6)
-export function toStringifiableObject(obj: unknown): stringifiableObject {
+export function serialize(obj: unknown): serializableObject {
   if (typeof obj === 'boolean') return obj;
   if (typeof obj === 'string') {
     return obj;
@@ -47,15 +47,15 @@ export function toStringifiableObject(obj: unknown): stringifiableObject {
     return obj;
   }
   if (obj instanceof Array) {
-    return obj.map((v) => toStringifiableObject(v));
+    return obj.map((v) => serialize(v));
   }
   if (obj instanceof Decimal) {
     if (LEGACY_DECIMAL_CONVERSION)
       return {
         _type: 'Decimal',
-        sign: toStringifiableObject(obj.sign),
-        mag: toStringifiableObject(obj.mag),
-        layer: toStringifiableObject(obj.layer)
+        sign: serialize(obj.sign),
+        mag: serialize(obj.mag),
+        layer: serialize(obj.layer)
       };
     return {
       _type: 'Decimal',
@@ -67,23 +67,23 @@ export function toStringifiableObject(obj: unknown): stringifiableObject {
   }
   if (obj === null) return null;
   //if (typeof obj === 'object') {
-    const rslt: { [key: string]: stringifiableObject } = {};
+    const rslt: { [key: string]: serializableObject } = {};
     const objcopy: {[key: string]: unknown} = {};
     const pn = Object.getOwnPropertyNames(obj);
     Object.assign(objcopy,obj);
     for(let key in objcopy){
-      rslt[key] = toStringifiableObject(objcopy[key]);
+      rslt[key] = serialize(objcopy[key]);
     }
     return rslt;
   //}
   return { _type: 'undefined' };
 }
-export function toUsableObject(obj: stringifiableObject): {} | null | undefined {
+export function deserialize(obj: serializableObject): {} | null | undefined {
   if (obj === null) return null;
   if (typeof obj === 'boolean') return obj;
   if (typeof obj === 'string') return obj;
   if (obj instanceof Array) {
-    return obj.map((v) => toUsableObject(v));
+    return obj.map((v) => deserialize(v));
   }
   if (typeof obj === 'number') return obj;
   if (obj._type === 'NaN') return NaN;
@@ -102,24 +102,33 @@ export function toUsableObject(obj: stringifiableObject): {} | null | undefined 
   }
   if (obj._type) throw new TypeError(`Invalid _type ${obj._type}`);
   if (typeof obj === 'object') {
-    const objcopy: {[key: string]: stringifiableObject} = {}
+    const objcopy: {[key: string]: serializableObject} = {}
     const rslt: { [key: string]: unknown } = {};
     Object.assign(objcopy, obj);
     for (let key in objcopy) {
-      rslt[key] = toUsableObject(objcopy[key]);
+      rslt[key] = deserialize(objcopy[key]);
     }
     return rslt;
   }
   return undefined;
 }
+function base64ToBytes(base64:string) {
+  const binString = atob(base64);
+  return Uint8Array.from(binString, (m) => m.codePointAt(0)!);
+}
+
+function bytesToBase64(bytes: Uint8Array) {
+  const binString = Array.from(bytes, (x) => String.fromCodePoint(x)).join("");
+  return btoa(binString);
+}
 export function save() {
-  localStorage.setItem('FalseInfinityRSave', JSON.stringify(toStringifiableObject(player)));
+  localStorage.setItem('FalseInfinityRSave', JSON.stringify(serialize(player)));
 }
 export function load() {
   let storageStr = localStorage.getItem('FalseInfinityRSave');
   if (storageStr === null) storageStr = '{}';
   try{
-    setPlayer(toUsableObject(JSON.parse(storageStr ?? '{}')) as Player);
+    setPlayer(deserialize(JSON.parse(storageStr ?? '{}')) as Player);
   }
   catch(err: unknown){
     displayError("While loading player data from localStorage:\n"+String(err))

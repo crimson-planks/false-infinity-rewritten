@@ -32,7 +32,7 @@ const challengeReward = texts['en-US'].challenges.overflow[props.challengeId].re
     <p>Modifier: {{ challengeModifier }}</p>
     <p>Goal: {{ challengeGoal }}</p>
     <p>Reward: {{ challengeReward }}</p>
-    <button @click="inputFunctions.ClickEnterChallenge(props.challengeId)" :class="enterChallengeButtonClass">{{running ? "Running" : completed ? "Completed" : "Start"}}</button>
+    <button @click="inputFunctions.clickEnterChallenge(props.challengeId)" :class="enterChallengeButtonClass">{{running ? "Running" : completed ? "Completed" : "Start"}}</button>
   </div>
 </template>
 <style>

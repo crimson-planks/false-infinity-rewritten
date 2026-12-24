@@ -8,11 +8,11 @@ import App from './App.vue';
 import {
   AutobuyerKindArr,
   AutobuyerKindObj,
-  AutobuyerTick, ClickMaxMatterAutobuyerInterval,
+  autobuyerTick, clickMaxMatterAutobuyerInterval,
   overflowAutobuyerTick
 } from './autobuyer';
 import { player } from './player';
-import { updateScreen, initInput, input, updateScreenInit } from './ui';
+import { updateScreen, initInput, input, updateScreenInit, addKeybinds } from './ui';
 import { gameCache } from './cache';
 import {
   load,
@@ -24,31 +24,22 @@ import { fusionUnlockRequiredMatter, get_matterDecay_dueTo_fusion, getHeliumPerS
 import { loadToWindow } from './shims';
 import { UpgradeKindArr } from './upgrade';
 import { getOc3InflationPowerMulPerSecond, updateUnlockedChallenge } from './challenge';
-import { variables } from './constants';
+import { nonSavingGameState } from './game.ts';
 
 const app = createApp(App);
 load();
 fixSave();
 initInput();
-let autosaveTimer = 0;
+//let autosaveTimer = 0;
 //TODO: fix player.
-function offlineProgressCheck(){
-  const diff = Date.now() - player.currentTime;
-  if(diff>10000) console.log(diff+" milliseconds");
-}
 function updateGame(diffDecimal: Decimal){
   for(let ak of AutobuyerKindArr){
     if (player.isOverflowing && (ak == AutobuyerKindObj.Matter || ak === AutobuyerKindObj.DeflationPower)) continue;
     player.autobuyers[ak].forEach((v, i)=>{
-      AutobuyerTick({kind: ak, ord: i}, diffDecimal);
+      autobuyerTick({kind: ak, ord: i}, diffDecimal);
     })
   }
   overflowAutobuyerTick(diffDecimal.toNumber());
-  if(player.fusion.isFusing && !player.isOverflowing){
-    //console.log(`diffDecimal: ${diffDecimal.toFixed(4)}, matter change due to fusion: ${player.matter.mul(get_matterDecay_dueTo_fusion(player.matter).pow(diffDecimal).sub(1)).mul(20).toExponential(4)}`)
-    player.matter = player.matter.mul(get_matterDecay_dueTo_fusion(player.matter).pow(diffDecimal));
-    player.fusion.helium = player.fusion.helium.add(getHeliumPerSecond().mul(diffDecimal));
-  }
   if(player.currentOverflowChallenge=='oc3'){
     if(player.challengeStuff.inflationPower.lt(getOverflowLimit())){
       player.challengeStuff.inflationPower = player.challengeStuff.inflationPower.mul(getOc3InflationPowerMulPerSecond().pow(diffDecimal))
@@ -75,6 +66,11 @@ function updateGame(diffDecimal: Decimal){
       v.invalidate();
     })
   }
+  if(player.fusion.isFusing && !player.isOverflowing){
+    //console.log(`diffDecimal: ${diffDecimal.toFixed(4)}, matter change due to fusion: ${player.matter.mul(get_matterDecay_dueTo_fusion(player.matter).pow(diffDecimal).sub(1)).mul(20).toExponential(4)}`)
+    player.matter = player.matter.mul(get_matterDecay_dueTo_fusion(player.matter).pow(diffDecimal));
+    player.fusion.helium = player.fusion.helium.add(getHeliumPerSecond().mul(diffDecimal));
+  }
 
   gameCache.matterPerSecond.invalidate();
   if (player.matter.gt(getOverflowLimit()) && !player.isOverflowing) {
@@ -90,15 +86,15 @@ function main(){
   player.currentTime = Date.now();
   const diff = (player.currentTime - previousTime) / 1000;
   const diffDecimal = new Decimal(diff);
-  variables.diffDecimal = Decimal.fromDecimal(diffDecimal);
-  autosaveTimer = autosaveTimer + diff;
-  if (autosaveTimer >= 10) {
+  nonSavingGameState.diffDecimal = Decimal.fromDecimal(diffDecimal);
+  nonSavingGameState.autosaveTimer = nonSavingGameState.autosaveTimer + diff;
+  if (nonSavingGameState.autosaveTimer >= 10) {
     save();
-    autosaveTimer = 0;
+    nonSavingGameState.autosaveTimer = 0;
     console.log('game saved!');
   }
   if(input.value.maxAutobuyerIntervalHeld){
-    ClickMaxMatterAutobuyerInterval();
+    clickMaxMatterAutobuyerInterval();
   }
 
   updateGame(diffDecimal);
@@ -110,9 +106,5 @@ setInterval(main, 50);
 app.mount('#app');
 
 
-addEventListener('keydown', (ev) => {
-  if (ev.code === 'KeyM') {
-    ClickMaxMatterAutobuyerInterval();
-  }
-});
+addKeybinds();
 loadToWindow();

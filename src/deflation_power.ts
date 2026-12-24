@@ -2,7 +2,7 @@ import { gameCache } from "./cache";
 import Decimal from 'break_eternity.js';
 import { player } from "./player";
 import { getEnergyEffect } from "./fusion";
-import { d0_5 } from "./constants";
+import { d0_25, d0_5 } from "./constants";
 export function convert_SacrificedDeflationPower_To_DeflationPowerBoost(deflationPower: Decimal){
   return deflationPower.clampMin(0).add(1).log10().div(3).clampMin(1).pow(getEnergyEffect(player.fusion.energy))
 }
@@ -30,7 +30,7 @@ export function getTranslatedDeflationPowerMultiplier(): Decimal{
   return gameCache.translatedDeflationPowerMultiplierBySacrificedDeflationPower.cachedValue;
 }
 export function getTranslatedDeflationPower(): Decimal{
-  return player.deflationPower.pow(getTranslatedDeflationPowerExponent())
+  return player.deflationPower.clampMin(0).pow(getTranslatedDeflationPowerExponent())
   .mul(getTranslatedDeflationPowerMultiplier())
 }
 //export const translatedDeflationPowerEffect = new Effect(gameCache.translatedDeflationPower, true);

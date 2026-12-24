@@ -1,21 +1,26 @@
 import Decimal, { type DecimalSource } from 'break_eternity.js';
-/*export const d0 = new Decimal(Decimal.dZero);
-export const d1 = new Decimal(Decimal.dOne);*/
 
+export const D = (x:DecimalSource)=>new Decimal(x);
+export const D_NA = Decimal.fromValue_noAlloc;
+export const D_FC = Decimal.fromComponents;
 export function isDecimalSource(value: unknown): value is DecimalSource{
   return typeof value==='string' || typeof value==='number' || value instanceof Decimal;
 }
 //pow10, but with more accuracy.
 export function pow10_accurate(value: DecimalSource){
-  value = Decimal.fromValue_noAlloc(value);
+  value = D_NA(value);
   if(value.layer === 0 && value.mag<15.954242509439325){ //log10(9e15)
-    return Decimal.fromComponents(1, 0, Math.pow(10,value.sign * value.mag));
+    return D_FC(1, 0, Math.pow(10,value.sign * value.mag));
   }
   else if(value.layer === 0){
-    return Decimal.fromComponents(1, 1, value.sign * value.mag);
+    return D_FC(1, 1, value.sign * value.mag);
   }
   return value.pow10();
 };
+export function add_preserving(a: Decimal,b: Decimal){
+  if(b.sign===-1) return a.add(b.mul(2)).sub(b)
+  return a.add(b);
+}
 
 /**
  * The naive implementation of floorSlog10, for unit tests.
@@ -47,8 +52,8 @@ export function floorSlog10(value: DecimalSource, payload: DecimalSource) {
   x<0: -2<slog_10(x)<1
   */
   //value<0,0<=value<1,payload<0,0<=payload<1
-  if(valueD.lt(0)){
-    if(payloadD.lt(0)){
+  if(valueD.sign===-1){
+    if(payloadD.sign===1){
       if(valueD.gte(payloadD)) return 0;
       return -1;
     }

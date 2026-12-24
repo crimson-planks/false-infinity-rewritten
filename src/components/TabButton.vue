@@ -4,7 +4,7 @@ import { computed } from 'vue';
 const props = defineProps<{tab: TabName; visible: boolean}>();
 
 function ChangeTab(tab: TabName){
-  inputFunctions.ChangeTab(tab);
+  inputFunctions.changeTab(tab);
 }
 const selected = computed(()=>ui.value.currentTab==props.tab)
 </script>
@@ -13,16 +13,16 @@ const selected = computed(()=>ui.value.currentTab==props.tab)
 </template>
 <style>
 .o-tab-button{
-  border: 2px solid #42b153;
+  border: 2px solid var(--can-buy-color-dark);
   background-color: white;
   font-size: 26px;
   margin-right: 10px;
 }
 .o-tab-button:hover{
-  background-color: #6ad47a;
+  background-color: var(--can-buy-color);
 }
 .o-selected-tab-button{
   border-color: black;
-  background-color: #afafaf;
+  background-color: var(--cannot-buy-color);
 }
 </style>

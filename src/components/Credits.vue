@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { ui } from '@/ui';
 
-const props = defineProps<{visible: boolean}>();
 </script>
 <template>
-<div class="credits-box" v-show="visible">
-  <button @click="ui.creditsVisible=false">Close</button>
+<div>
   <h1>Credits</h1><br>
   <h2>Libraries Used</h2><br>
   Vue.js<br>
@@ -22,21 +19,8 @@ const props = defineProps<{visible: boolean}>();
 
   sitelen pona, for the game's logo (lon ale ala)<br>
 
-  <a href="https://patcailmemer.github.io/Ordinal-Markup/">Ordinal Markup</a>, for inspiration for extend overflow (not implemented)
+  <a href="https://patcailmemer.github.io/Ordinal-Markup/">Ordinal Markup</a>, for inspiration for extend overflow<br>
 </div>
-
-
 </template>
 <style>
-.credits-box{
-  position: absolute;
-  top: 50%;
-  right: 50%;
-  transform: translate(50%, -50%);
-  min-width: 80%;
-  min-height: 70%;
-  background-color: white;
-  border: 5px solid black;
-  text-align: center;
-}
 </style>

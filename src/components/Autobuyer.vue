@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { BuyAutobuyer, BuyInterval, ToggleAutobuyer } from '@/autobuyer';
+import { buyAutobuyer, buyInterval, toggleAutobuyer } from '@/autobuyer';
 import Decimal from 'break_eternity.js';
 import { autobuyerOptions, getBuyableClassBinding, input, type AutobuyerVisualData } from '@/ui';
 import { computed } from 'vue';
 
 const props = defineProps<{data: AutobuyerVisualData}>();
 function ClickBuyAutobuyerButton(){
-  BuyAutobuyer(props.data.loc, Decimal.dOne);
+  buyAutobuyer(props.data.loc, Decimal.dOne);
 }
 function ClickBuyIntervalButton(){
-  BuyInterval(props.data.loc, Decimal.dOne)
+  buyInterval(props.data.loc, Decimal.dOne)
 }
 function ClickToggleButton(){
-  ToggleAutobuyer(props.data.loc);
+  toggleAutobuyer(props.data.loc);
 }
 const autobuyerSelectId = computed(()=>`autobuyer-${props.data.loc.kind}-${props.data.loc.ord}-select`)
 

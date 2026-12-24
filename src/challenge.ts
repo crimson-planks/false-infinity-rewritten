@@ -4,7 +4,7 @@ import { player } from "./player";
 import { overflowReset } from "./prestige";
 import { d0_1, d1 } from "./constants";
 export type ChallengeType = 'overflow'
-export type OverflowChallenge = 'oc1' | 'oc2' | 'oc3' | 'oc4';
+export type OverflowChallenge = 'oc1' | 'oc2' | 'oc3' | 'oc4' | 'oc5';
 export interface ChallengeConstData {
   shortName: string;
   name: string;
@@ -38,24 +38,33 @@ export const challengeConstObj = {
     shortName: 'oc4',
     name: 'Overflow Challenge 4',
     unlockCondition: () => getTotalOverflowExtension().gte(80),
-    goal: Decimal.dTwo.pow(80).sub(1),
+    goal: Decimal.dTwo.pow(31+80).sub(1),
     appliedExtensionLevel: new Decimal(80),
+  },
+  oc5: {
+    shortName: 'oc5',
+    name: 'Overflow Challenge 5',
+    unlockCondition: () => getTotalOverflowExtension().gte(100),
+    goal: Decimal.dTwo.pow(31+100).sub(1),
+    appliedExtensionLevel: new Decimal(100),
   }
 } as const satisfies {
   [oc in OverflowChallenge]: ChallengeConstData
 };
 Object.freeze(challengeConstObj)
-export const challengeArr = ['oc1','oc2','oc3','oc4'] as const;
+export const challengeArr = ['oc1','oc2','oc3','oc4','oc5'] as const;
 Object.freeze(challengeArr)
-
+export function getNextOverflowChallenge() {
+  for(const oc of challengeArr){
+    if(!player.challenges.overflow[oc].unlocked) return oc;
+  }
+  return undefined;
+}
 export function isInChallenge(){
   return player.currentOverflowChallenge!=undefined;
 }
 export function enterOverflowChallenge(oc: OverflowChallenge){
   overflowReset(true, oc);
-  if(challengeConstObj[oc].appliedExtensionLevel!=undefined){
-    player.extendOverflow.currentLevel = challengeConstObj[oc].appliedExtensionLevel;
-  }
   player.currentOverflowChallenge = oc;
 }
 export function exitOverflowChallenge(){
@@ -69,13 +78,13 @@ export function resetChallengeStuff(){
 
 export function getOverflowChallengeCompletion(){
   let count = 0;
-  challengeArr.forEach((oc)=>{
+  for(const oc of challengeArr){
     if(player.challenges.overflow[oc].completed) count++;
-  });
+  }
   return count;
 }
 export function updateUnlockedChallenge(){
-  for(let oc of challengeArr){
+  for(const oc of challengeArr){
     if(challengeConstObj[oc].unlockCondition()) player.challenges.overflow[oc].unlocked = true;
   }
 }

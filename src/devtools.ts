@@ -1,20 +1,19 @@
-import { BuyMaxInterval, BuyPossibleAutobuyer, getAutobuyerCostScaling, getAutobuyerInterval, getDeflationPowerAutobuyerIntervalDivideByDeflation, getIntervalCostScaling } from "./autobuyer";
+import { buyMaxInterval, buyPossibleAutobuyer, getAutobuyerCostScaling, getAutobuyerInterval, getDeflationPowerAutobuyerIntervalDivideByDeflation, getIntervalCostScaling } from "./autobuyer";
 import { BaseConvert, hyperscientifify, scientifify } from "eternal_notations";
-import { FormatLex, formatValue, inequality_core, Integer_BaseConvertToDigitArray, NonInteger_BaseConvertToDigitArray, notations } from "./notation";
+import { formatLex, formatValue, inequality_core, integer_BaseConvertToDigitArray, nonInteger_BaseConvertToDigitArray, notations } from "./notation";
 import { displayNumberAsBits, floorSlog10, floorSlog10_naive, nextNumber, pow10_accurate, viewNumber, viewNumberToNumber } from './decimal';
-import { fixSave, load, mergeObj_nocopy, save, toStringifiableObject, toUsableObject } from "./saveload";
+import { fixSave, load, mergeObj_nocopy, save, serialize, deserialize } from "./saveload";
 import { ExponentialCostScaling, LinearCostScaling, SumFunctionCostScaling } from "./cost";
 import { getDefaultPlayer, setPlayer } from "./player";
 import { displayError, FormatTime } from "./ui";
 import { canDeflate, deflationReset, getDeflatorGainScaling, getOverflowLimit, getPossibleDeflateAmount, overflowReset } from "./prestige";
 import { get_matterDecay_dueTo_fusion } from "./fusion";
-import { variables } from "./constants";
 
 export const game_devTools={
   fixSave,
   displayError,
-  toStringifiableObject,
-  toUsableObject,
+  toStringifiableObject: serialize,
+  toUsableObject: deserialize,
   save,
   load,
   isPowLogSame(x: number){
@@ -36,8 +35,8 @@ export const game_devTools={
   getOverflowLimit,
   getDeflatorGainScaling,
   getAutobuyerInterval,
-  BuyPossibleAutobuyer,
-  BuyMaxInterval,
+  BuyPossibleAutobuyer: buyPossibleAutobuyer,
+  BuyMaxInterval: buyMaxInterval,
   getPossibleDeflateAmount,
   canDeflate,
   deflationReset,
@@ -54,10 +53,10 @@ export const game_devTools={
   floorSlog10_naive,
   floorSlog10,
   formatValue,
-  FormatLex,
+  FormatLex: formatLex,
   FormatTime,
-  Integer_BaseConvertToDigitArray,
-  NonInteger_BaseConvertToDigitArray,
+  Integer_BaseConvertToDigitArray: integer_BaseConvertToDigitArray,
+  NonInteger_BaseConvertToDigitArray: nonInteger_BaseConvertToDigitArray,
   inequality_core,
   notations
 }
